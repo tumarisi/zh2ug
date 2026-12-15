@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>维语问诊助手 · 演示</title>
+<style>
+  :root{--blue:#2563eb;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;padding:26px 20px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{margin:0 0 6px;font-size:23px}
+  .sub{opacity:.92;font-size:14px}
+  .chips span{display:inline-block;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;font-size:12px;margin-right:6px;margin-top:10px}
+  nav{display:flex;gap:8px;margin:18px 0 14px}
+  nav button{border:1px solid var(--line);background:#fff;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+  nav button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  textarea{min-height:92px;line-height:1.9;resize:vertical}
+  .rtl{direction:rtl;text-align:right;font-family:"Segoe UI",Tahoma,"Traditional Arabic",serif;font-size:17px;line-height:1.95}
+  .btn{background:var(--blue);color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
+  .btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  .score{font-variant-numeric:tabular-nums;font-weight:600}
+  .tag{font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px}
+  .ok{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}.bad{background:#fee2e2;color:#991b1b}
+  .muted{color:var(--muted);font-size:12px}
+  .note{background:#f1f5f9;border-left:3px solid var(--blue);padding:10px 14px;border-radius:6px;font-size:13px;line-height:1.75;color:#334155;margin-top:12px}
+  .kpi{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+  .kpi div{flex:1;min-width:120px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .kpi b{display:block;font-size:21px;color:var(--blue)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .hidden{display:none}
+  footer{color:var(--muted);font-size:12px;padding:8px 0 40px;line-height:1.9}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>维语问诊助手</h1>
+    <div class="sub">让不会说普通话的老年患者，也能被医生准确听懂</div>
+    <div class="chips">
+      <span>维语问诊文本 → 结构化病历</span>
+      <span>5 类槽位抽取</span>
+      <span>维语语音复述确认</span>
+      <span>医生端汉语医嘱 → 维语播报</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav>
+    <button id="tab-patient" class="active" onclick="switchTab('patient')">① 患者问诊</button>
+    <button id="tab-doctor" onclick="switchTab('doctor')">② 医生医嘱</button>
+    <button id="tab-tech" onclick="switchTab('tech')">③ 技术说明</button>
+  </nav>
+
+  <!-- ============ 患者端 ============ -->
+  <section id="panel-patient">
+    <div class="grid">
+      <div class="card">
+        <label>选择一条语料（20 条真人维语问诊录音的转写）</label>
+        <select id="sampleSelect" onchange="pickSample()"></select>
+        <label style="margin-top:14px">维语转写（可自行修改或粘贴）</label>
+        <textarea id="transcript" class="rtl" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" onclick="doExtract()">抽取槽位</button>
+          <span id="status" class="muted">等待输入</span>
+        </div>
+        <div class="muted" style="margin-top:8px" id="zhGloss"></div>
+      </div>
+      <div class="card">
+        <label>结构化结果</label>
+        <table id="slotTable">
+          <thead><tr><th>槽位</th><th>取值</th><th>置信度</th><th>维语原词</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="note" id="note-patient">
+          置信度 &lt; 0.90 的槽位会标「复核」。这是给医生看的提示：系统知道自己不确定。
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>维语确认句（由抽到的词拼装，需母语者核对语法）</label>
+      <div class="rtl" id="confirmText" style="margin:6px 0 12px">—</div>
+      <div class="row">
+        <button class="btn ghost" id="playConfirm" onclick="playAudio('confirmAudio')">▶ 播放维语确认句</button>
+        <span class="muted" id="confirmHint"></span>
+      </div>
+      <audio id="confirmAudio" preload="none"></audio>
+    </div>
+  </section>
+
+  <!-- ============ 医生端 ============ -->
+  <section id="panel-doctor" class="hidden">
+    <div class="card">
+      <label>医生说一句汉语医嘱</label>
+      <select id="orderSelect" onchange="pickOrder()"></select>
+      <div style="margin-top:14px">
+        <div class="muted" style="margin-bottom:4px">汉语原句</div>
+        <div id="orderZh" style="font-size:17px">—</div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="muted" style="margin-bottom:4px">翻成维吾尔语（NLLB-200，机器翻译）</div>
+        <div id="orderUg" class="rtl">—</div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="playOrder" onclick="playAudio('orderAudio')">▶ 播放维语医嘱</button>
+      </div>
+      <audio id="orderAudio" preload="none"></audio>
+      <div class="note">
+        当前翻译为开源模型 NLLB 的原始输出，未经母语者校对；正式使用应加医学术语表与人工复核。
+        本演示只展示链路：<b>汉语语音 → 汉语文本 → 维语文本 → 维语语音</b>。
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 技术说明 ============ -->
+  <section id="panel-tech" class="hidden">
+    <div class="card">
+      <label>为什么需要「复合匹配」——粘着语的变格问题</label>
+      <table id="matchTable">
+        <thead><tr><th>词表形式</th><th>句中出现</th><th>朴素匹配</th><th>复合匹配</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="note">
+        维吾尔语词根后接后缀且元音弱化，<code>كۈن → كۈندىن</code>、<code>باش → بېشىم</code>。
+        朴素编辑距离只有 0.57–0.67，必然失配；本文叠加三层策略：前缀命中、词头比对、辅音骨架。
+      </div>
+    </div>
+
+    <div class="card">
+      <label>评测结果（20 条人工转写，阈值 0.70）</label>
+      <div class="kpi">
+        <div><b>0.80</b>时长 F1</div>
+        <div><b>0.67</b>部位 F1</div>
+        <div><b>6.08</b>音节率 /s</div>
+        <div><b>3×</b>合成音抖动</div>
+      </div>
+      <div class="note">
+        <b>语音识别为什么没启用？</b>实测 OpenAI Whisper 的语言表里没有维吾尔语；Meta MMS-1B 支持维语，
+        但模型 3.86 GB，本机内存/页面文件不足无法加载。这是低资源语言的现实约束，也是本项目用「人工转写 + 文本抽取」
+        做主线的原因。相关结论与实验数据已写入技术文档。
+      </div>
+    </div>
+
+    <div class="card">
+      <label>技术栈</label>
+      <div class="muted" style="line-height:2">
+        前端：纯 HTML/CSS/JS（零依赖，可离线打开）<br>
+        抽取引擎：Python（numpy）· 纯规则 + 模糊匹配，无神经网络<br>
+        语音合成：Meta MMS-TTS（维吾尔语）· 翻译：NLLB-200 · 识别：faster-whisper（中文）<br>
+        语料：20 条真人维语录音 + 人工转写（1 位母语者）
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    数据来源：1 位维语母语者按脚本录制的 20 条问诊语句（非真实患者），仅用于课程/作品演示。<br>
+    本系统为沟通辅助工具，输出不构成任何医疗诊断。语音识别模块默认关闭，原因见「技术说明」。
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+const D = window.DEMO_DATA;
+const MAN = window.AUDIO_MANIFEST || { sample: {}, doctor: {} };
+const SLOTS = [
+  ['body_part', '部位'],
+  ['duration', '时长'],
+  ['nature', '疼痛性质'],
+  ['severity', '程度'],
+  ['associated', '伴随症状'],
+];
+
+function switchTab(name) {
+  ['patient', 'doctor', 'tech'].forEach(t => {
+    document.getElementById('panel-' + t).classList.toggle('hidden', t !== name);
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+  });
+}
+
+function fillSamples() {
+  const sel = document.getElementById('sampleSelect');
+  D.samples.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = `${s.id} · ${s.zh}`;
+    sel.appendChild(o);
+  });
+  sel.value = D.samples[0].id;
+  pickSample();
+}
+
+function pickSample() {
+  const id = document.getElementById('sampleSelect').value;
+  const s = D.samples.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('transcript').value = s.transcript;
+  document.getElementById('zhGloss').textContent = '中文意思：' + s.zh;
+  document.getElementById('confirmText').textContent = s.confirm || '（抽取不到部位，无法生成确认句）';
+  const href = (MAN.sample || {})[id];
+  const audio = document.getElementById('confirmAudio');
+  const btn = document.getElementById('playConfirm');
+  if (href) { audio.src = href; btn.disabled = false; document.getElementById('confirmHint').textContent = ''; }
+  else { audio.removeAttribute('src'); btn.disabled = true; document.getElementById('confirmHint').textContent = '这一条没有音频素材'; }
+  doExtract();
+}
+
+function doExtract() {
+  const text = document.getElementById('transcript').value;
+  const r = extractSlots(text, D.lexicon, 0.70);
+  const tbody = document.querySelector('#slotTable tbody');
+  tbody.innerHTML = '';
+  let filled = 0;
+  SLOTS.forEach(([key, label]) => {
+    const item = r[key];
+    const tr = document.createElement('tr');
+    if (item) {
+      filled++;
+      const cls = item.score >= 0.9 ? 'ok' : (item.score >= 0.75 ? 'warn' : 'bad');
+      const tag = item.score >= 0.9 ? '' : '<span class="tag ' + cls + '">复核</span>';
+      tr.innerHTML = `<td>${label}</td><td><b>${item.zh}</b></td>` +
+        `<td class="score" style="color:${item.score >= 0.9 ? '#166534' : (item.score >= 0.75 ? '#92400e' : '#991b1b')}">${item.score.toFixed(2)}${tag}</td>` +
+        `<td class="rtl" style="font-size:15px">${item.surface}</td>`;
+    } else {
+      tr.innerHTML = `<td style="color:#94a3b8">${label}</td><td style="color:#cbd5e1">未抽取到</td><td></td><td></td>`;
+    }
+    tbody.appendChild(tr);
+  });
+  document.getElementById('status').textContent = `抽出 ${filled}/5 个槽位`;
+}
+
+function fillOrders() {
+  const sel = document.getElementById('orderSelect');
+  D.doctor_orders.forEach(d => {
+    const o = document.createElement('option');
+    o.value = d.id;
+    o.textContent = d.zh;
+    sel.appendChild(o);
+  });
+  sel.value = D.doctor_orders[0].id;
+  pickOrder();
+}
+
+function pickOrder() {
+  const id = document.getElementById('orderSelect').value;
+  const d = D.doctor_orders.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('orderZh').textContent = d.zh;
+  document.getElementById('orderUg').textContent = d.ug || '（翻译未生成）';
+  const href = (MAN.doctor || {})[id];
+  const audio = document.getElementById('orderAudio');
+  const btn = document.getElementById('playOrder');
+  if (href) { audio.src = href; btn.disabled = false; }
+  else { audio.removeAttribute('src'); btn.disabled = true; }
+}
+
+function playAudio(id) {
+  const a = document.getElementById(id);
+  if (!a.getAttribute('src')) return;
+  a.currentTime = 0;
+  a.play().catch(() => {});
+}
+
+function fillMatchDemo() {
+  const examples = [['كۈن', 'كۈندىن'], ['باش', 'بېشىم'], ['كۆكرەك', 'كۆكرىكىم']];
+  const tbody = document.querySelector('#matchTable tbody');
+  examples.forEach(([target, tok]) => {
+    const naive = seqRatio(tok, target);
+    const comp = matchScore(tok, target);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="rtl">${target}</td><td class="rtl">${tok}</td>` +
+      `<td class="score" style="color:#991b1b">${naive.toFixed(2)}</td>` +
+      `<td class="score" style="color:#166534">${comp.toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+fillSamples();
+fillOrders();
+fillMatchDemo();
+// 支持 #doctor / #tech 直接打开对应标签页（方便截图与分享）
+if (location.hash) {
+  const t = location.hash.slice(1);
+  if (['patient', 'doctor', 'tech'].includes(t)) switchTab(t);
+}
+</script>
+</body>
+</html>

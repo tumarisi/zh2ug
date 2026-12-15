@@ -1,0 +1,29 @@
+{
+ "sample": {
+  "m01": "assets/m01_confirm.wav",
+  "m02": "assets/m02_confirm.wav",
+  "m04": "assets/m04_confirm.wav",
+  "m05": "assets/m05_confirm.wav",
+  "m06": "assets/m06_confirm.wav",
+  "m07": "assets/m07_confirm.wav",
+  "m08": "assets/m08_confirm.wav",
+  "m09": "assets/m09_confirm.wav",
+  "m10": "assets/m10_confirm.wav",
+  "m11": "assets/m11_confirm.wav",
+  "m12": "assets/m12_confirm.wav",
+  "m13": "assets/m13_confirm.wav",
+  "m15": "assets/m15_confirm.wav",
+  "m16": "assets/m16_confirm.wav",
+  "m17": "assets/m17_confirm.wav",
+  "m18": "assets/m18_confirm.wav",
+  "m19": "assets/m19_confirm.wav"
+ },
+ "doctor": {
+  "d01": "assets/d01_order.wav",
+  "d02": "assets/d02_order.wav",
+  "d03": "assets/d03_order.wav",
+  "d04": "assets/d04_order.wav",
+  "d05": "assets/d05_order.wav",
+  "d06": "assets/d06_order.wav"
+ }
+}
